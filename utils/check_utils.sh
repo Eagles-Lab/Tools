@@ -56,10 +56,13 @@ check_archive() {
         log_error "压缩包 '$archive_file' 不存在"
         return 1
     fi
+    if [ ! -s "$archive_file" ]; then
+        log_error "压缩包 '$archive_file' 为空"
+        return 1
+    fi
     if [ ! -r "$archive_file" ]; then
         log_error "没有压缩包 '$archive_file' 的读取权限"
         return 1
     fi
     return 0
 }
-

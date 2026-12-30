@@ -145,6 +145,7 @@ convert_filename_to_image() {
 # 从指定源下载文件
 download_file() {
     local filename="$1"
+    local temp_file="${filename}.part"
     local sources=(
         "http://10.3.0.11:8889/pkg"
         "http://file.eagleslab.com:8889/pkg"
@@ -154,14 +155,19 @@ download_file() {
         local url="${source}/${filename}"
         log_info "正在尝试从 ${url} 下载文件..."
         
-        if curl -f -# -o "${filename}" "${url}"; then
-            log_info "文件下载成功: ${filename}"
-            return 0
+        rm -f "$temp_file"
+        if curl -fL -# --connect-timeout 15 --retry 3 --retry-delay 2 -o "$temp_file" "$url" && [ -s "$temp_file" ]; then
+            if mv -f "$temp_file" "$filename"; then
+                log_info "文件下载成功: ${filename}"
+                return 0
+            fi
+            log_warn "无法保存下载文件: ${filename}，尝试下一个源..."
         else
-            log_warn "从 ${source} 下载失败，尝试下一个源..."
+            log_warn "从 ${source} 下载失败或文件为空，尝试下一个源..."
         fi
     done
     
+    rm -f "$temp_file"
     log_error "所有源都下载失败"
     return 1
 }

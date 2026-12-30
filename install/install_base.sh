@@ -17,8 +17,14 @@ fi
 # 执行基础安装流程
 run_base_install() {
     cd $ROOT_DIR
-    download_file images.tar.gz
-    download_file kubernetes-1.29.2-150500.1.1.tar.gz
+    if ! download_file images.tar.gz; then
+        log_error "下载 images.tar.gz 失败"
+        exit 1
+    fi
+    if ! download_file kubernetes-1.29.2-150500.1.1.tar.gz; then
+        log_error "下载 kubernetes-1.29.2-150500.1.1.tar.gz 失败"
+        exit 1
+    fi
     log_info "正在执行 ▶ 初始化网络配置"
     bash init/init_network.sh || { log_error "初始化网络配置失败"; exit 1; }
     log_info "正在执行 ▶ 系统参数优化"

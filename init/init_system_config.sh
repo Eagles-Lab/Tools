@@ -82,12 +82,28 @@ fi
 
 
 # 关闭 swap 分区
-if grep -q "^/dev/mapper/rl-swap" /etc/fstab && ! grep -q "^#/dev/mapper/rl-swap" /etc/fstab; then
+if [ -n "$(swapon --show --noheadings)" ]; then
     log_info "关闭 swap 分区"
-    swapoff -a
-    sed -i 's:^/dev/mapper/rl-swap:#/dev/mapper/rl-swap:g' /etc/fstab
+    if ! swapoff -a; then
+        log_error "关闭 swap 分区失败"
+        exit 1
+    fi
 else
     log_info "swap 分区已禁用"
+fi
+
+# 禁用 /etc/fstab 中所有 swap 开机挂载项
+SWAP_FSTAB_PATTERN='^[[:space:]]*[^#[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)'
+if grep -Eq "$SWAP_FSTAB_PATTERN" /etc/fstab; then
+    log_info "注释 /etc/fstab 中的 swap 配置"
+    cp -a /etc/fstab "/etc/fstab.bak.$(date +%Y%m%d%H%M%S)" || {
+        log_error "备份 /etc/fstab 失败"
+        exit 1
+    }
+    sed -ri "/$SWAP_FSTAB_PATTERN/ s/^/#/" /etc/fstab || {
+        log_error "注释 /etc/fstab 中的 swap 配置失败"
+        exit 1
+    }
 fi
 
 # 更新hosts文件
